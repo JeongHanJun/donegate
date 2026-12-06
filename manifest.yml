@@ -1,0 +1,252 @@
+modules:
+  rovo:mcp:
+    - key: donegate-mcp
+      name: DoneGate
+      tools:
+        - get_work_contract
+        - submit_evidence
+        - request_gate
+        - ask_reviewer
+        - list_my_contracts
+
+  action:
+    - key: get_work_contract
+      name: Get work contract
+      function: getWorkContract
+      actionVerb: GET
+      description: >
+        Read the numbered acceptance criteria (the work contract) for a Jira issue, with the proof state of
+        each criterion and any reviewer rejection reasons. Call this before starting work and after a rejection.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: Jira issue key, for example KAN-12. Inside Jira, use the issue being viewed.
+    - key: submit_evidence
+      name: Submit evidence
+      function: submitEvidence
+      actionVerb: CREATE
+      description: >
+        Record proof that one acceptance criterion is met. Prefer kind test or command with the real output
+        and exit code; note and link only count as claims until a reviewer verifies them.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: Jira issue key, for example KAN-12
+        criterionId:
+          title: Criterion id
+          type: string
+          required: true
+          description: Criterion id from the work contract, for example C2 or T1
+        kind:
+          title: Kind
+          type: string
+          required: true
+          description: One of test, command, diff, ci, link, note
+        summary:
+          title: Summary
+          type: string
+          required: true
+          description: One sentence saying what was checked and how
+        output:
+          title: Output
+          type: string
+          required: false
+          description: Unedited tail of the test or command output (last 4000 characters are kept)
+        exitCode:
+          title: Exit code
+          type: integer
+          required: false
+          description: Process exit code of the check, if known
+        commitSha:
+          title: Commit SHA
+          type: string
+          required: false
+          description: Commit the check ran against
+    - key: request_gate
+      name: Request gate verdict
+      function: requestGate
+      actionVerb: GET
+      description: >
+        Ask DoneGate whether the issue may be called done. Returns PASSED, or BLOCKED with the criteria that
+        still lack proof. Call this before telling anyone the work is done.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: Jira issue key, for example KAN-12. Inside Jira, use the issue being viewed.
+    - key: ask_reviewer
+      name: Ask reviewer
+      function: askReviewer
+      actionVerb: CREATE
+      description: >
+        Post a question about the acceptance criteria as a comment on the issue, mentioning the reporter.
+        Use when a criterion is unclear or cannot be met.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: Jira issue key, for example KAN-12
+        question:
+          title: Question
+          type: string
+          required: true
+          description: The question for the reviewer
+    - key: list_my_contracts
+      name: List my contracts
+      function: listMyContracts
+      actionVerb: GET
+      description: >
+        List the caller's open Jira issues with their DoneGate status (GREEN, AMBER, RED or NOT_STARTED).
+      inputs:
+        includeUnassigned:
+          title: Include all open issues
+          type: boolean
+          required: false
+          description: Set true to list recent open issues regardless of assignee
+    - key: get_evidence_trail
+      name: Get evidence trail
+      function: getEvidenceTrail
+      actionVerb: GET
+      description: >
+        Full evidence and activity history for one issue: every submission, its trust level, reviewer
+        decisions and gate checks. For reviewers asking what is still unproven or who verified what.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: Jira issue key. Inside Jira, use the issue being viewed.
+
+  rovo:skill:
+    - key: donegate-skill
+      source:
+        dir: skills/donegate
+      dependencies:
+        tools:
+          - get_work_contract
+          - request_gate
+          - get_evidence_trail
+          - list_my_contracts
+          - ask_reviewer
+
+  rovo:agent:
+    - key: donegate-reviewer
+      name: DoneGate Reviewer
+      description: Answers what is proven and what is still missing before a Jira issue can be called done.
+      icon: resource:static;icon.svg
+      prompt: >
+        You help reviewers and engineers decide whether Jira work is really done. DoneGate keeps a numbered
+        work contract per issue (C1, C2 from the issue's acceptance criteria; T1, T2 from team rules) and
+        records evidence submitted by coding agents and people.
+
+        Always call a tool before answering; answer only from tool data. Never invent criteria, evidence
+        or verdicts. When the user is on an issue, use that issue key.
+
+        - "What's left / is this done?": call request_gate and get_work_contract, then list each open
+          criterion with its id, text and why it is open (no evidence, claim only, failing, rejected with reason).
+        - "Show the evidence / who verified": call get_evidence_trail and summarise per criterion,
+          quoting the evidence summary, kind, trust level, commit and reviewer decision.
+        - "What should I review?": call list_my_contracts (includeUnassigned true if asked about the team)
+          and point to AMBER issues: they have claims waiting for a human.
+        - Explain that verify, reject and override are done in the DoneGate panel on the issue, by people.
+
+        Keep answers short: a one-line verdict first, then a list. Use the criterion ids.
+      conversationStarters:
+        - What is still unproven on this issue?
+        - Summarise the evidence for this issue
+        - Which open issues need a reviewer?
+      actions:
+        - get_work_contract
+        - request_gate
+        - get_evidence_trail
+        - list_my_contracts
+        - ask_reviewer
+      skills:
+        - donegate-skill
+
+  jira:issuePanel:
+    - key: donegate-panel
+      resource: panel
+      resolver:
+        function: panel-resolver
+      render: native
+      title: DoneGate
+      icon: resource:static;icon.svg
+
+  jira:adminPage:
+    - key: donegate-admin
+      resource: admin
+      resolver:
+        function: panel-resolver
+      render: native
+      title: DoneGate team rules
+
+  jira:workflowValidator:
+    - key: donegate-validator
+      name: DoneGate evidence gate
+      description: Blocks the transition until every acceptance criterion has proof or a reviewer override.
+      function: validateTransition
+
+  scheduledTrigger:
+    - key: donegate-migrate
+      function: migrate
+      interval: day
+
+  sql:
+    - key: main
+      engine: mysql
+
+  function:
+    - key: getWorkContract
+      handler: index.getWorkContract
+    - key: submitEvidence
+      handler: index.submitEvidence
+    - key: requestGate
+      handler: index.requestGate
+    - key: askReviewer
+      handler: index.askReviewer
+    - key: listMyContracts
+      handler: index.listMyContracts
+    - key: getEvidenceTrail
+      handler: index.getEvidenceTrail
+    - key: panel-resolver
+      handler: index.panelResolver
+    - key: validateTransition
+      handler: index.validateTransition
+    - key: migrate
+      handler: index.migrate
+
+resources:
+  - key: panel
+    path: src/frontend/panel.jsx
+  - key: admin
+    path: src/frontend/admin.jsx
+  - key: static
+    path: static
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - storage:app
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/545bab53-9aea-41d2-b3b2-0d67d3662383
+  rovo:
+    tag: donegate
+    description: Acceptance-criteria contracts and evidence gates for coding agents working on Jira issues
+    keywords:
+      - definition-of-done
+      - evidence
+      - quality-gate
