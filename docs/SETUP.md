@@ -4,7 +4,7 @@ Allow about 10 minutes. The Rovo path (part B) works without any MCP client. The
 
 ## A. Install and turn on the gate (site admin)
 
-1. Open the install link: `INSTALL_LINK` → choose your site → **Jira** → Install.
+1. Open the install link: [install DoneGate](https://developer.atlassian.com/console/install/545bab53-9aea-41d2-b3b2-0d67d3662383?signature=AYABeHbsfP2vI7kcgs03GujTkOUAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB1Du9xx56OiM6K4PPna539wAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDGujl50I%2B3Qm76nyZQIBEIA7JaSeF3x%2BrCsuS4%2FzxUaF2YHHZZSdJR6c7f4gh1%2F8aNJcydQ7z5wd9QLS5MpuHEzFPVG7UZa1GqUAfAcAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgH6gqmXcHlZ5880MBhwBYG1AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM5evKvkhlvZfFhw9fAgEQgDu0Irnw3PL867rPTiXjvUdm6I%2B6M3IZXipRnW7doAFGZaU0x%2BNiM1%2B5lrDuT70C0Ebc4wfeMpD3dtiedQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAeiHDSIviUkyodFBYdaSMiIAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyp1T1qXtQDE3mu1QoCARCAO%2F5rzugJraxxbN7yJ7YMtfHhE4U1I80DmG8Hiq4Fwco7wPXKU1wCUILpxdiqLeLXTsPLIk8Aq1XHKmJXAgAAAAAMAAAQAAAAAAAAAAAAAAAAAC67J4lI3cLXhQbDwUPhdzL%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJVmRaFXbe6SGUajtDQ6gkSKhE%2BsWWvaNMKZUD%2Bjx5JM%2FT7t1tXCYrvwVMZBufnySIwQDp0Pf3O9Wyqnz5%2FP42nvvU%3D&product=jira) → choose your site → **Jira** → Install.
 2. Create a test issue in a **company-managed** project. Put this in the description:
 
    ```
@@ -34,7 +34,7 @@ The agent only answers from DoneGate data (contract, evidence, audit trail). Ver
 2. **Add the server to Claude Code:**
 
    ```bash
-   claude mcp add --transport http donegate https://mcp.atlassian.com/forge/APP_ID
+   claude mcp add --transport http donegate https://mcp.atlassian.com/forge/545bab53-9aea-41d2-b3b2-0d67d3662383
    ```
 
    Run `/mcp`, choose donegate, sign in. The consent page asks you to pick the site and approve: click **Accept**.

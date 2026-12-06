@@ -31,7 +31,7 @@ If someone edits the acceptance criteria, the contract version changes and older
 
 ## MCP tools
 
-Endpoint: `https://mcp.atlassian.com/forge/<appId>` (OAuth 2.1, you pick the site and approve).
+Endpoint: `https://mcp.atlassian.com/forge/545bab53-9aea-41d2-b3b2-0d67d3662383` (OAuth 2.1, you pick the site and approve).
 
 | Tool | What it does |
 |---|---|
@@ -50,7 +50,7 @@ Agents cannot verify their own evidence: verify, reject and override exist only 
 Claude Code:
 
 ```bash
-claude mcp add --transport http donegate https://mcp.atlassian.com/forge/<appId>
+claude mcp add --transport http donegate https://mcp.atlassian.com/forge/545bab53-9aea-41d2-b3b2-0d67d3662383
 mkdir -p .claude/skills/donegate
 curl -o .claude/skills/donegate/SKILL.md https://raw.githubusercontent.com/JeongHanJun/donegate/main/skills/donegate/SKILL.md
 ```
