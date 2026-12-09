@@ -41,6 +41,9 @@ const STATE = {
 
 const TRUST = { output: 'command output', attested: 'claim only' };
 
+const VIA = { mcp: 'via MCP agent', rovo: 'via Rovo', agent: 'via agent', panel: 'in panel', workflow: 'workflow' };
+const viaLabel = (v) => VIA[v] || v;
+
 const rowStyle = xcss({
   borderColor: 'color.border',
   borderStyle: 'solid',
@@ -75,7 +78,7 @@ function Criterion({ c, busy, onVerify, onReject }) {
           <Stack space="space.050">
             <Text size="small">
               {e.kind} · {TRUST[e.trust]}
-              {e.commitSha ? ` · commit ${e.commitSha.slice(0, 8)}` : ''} · via {e.via} · {ago(e.createdAt)}
+              {e.commitSha ? ` · commit ${e.commitSha.slice(0, 8)}` : ''} · {viaLabel(e.via)} · {ago(e.createdAt)}
               {c.evidenceCount > 1 ? ` · ${c.evidenceCount} submissions` : ''}
             </Text>
             <Text>{e.summary}</Text>
@@ -185,12 +188,12 @@ function App() {
   return (
     <Stack space="space.150">
       <Inline space="space.100" alignBlock="center" spread="space-between">
-        <Inline space="space.100" alignBlock="center">
-          <Lozenge appearance={v.overridden ? 'inprogress' : gate.appearance} isBold>
+        <Inline space="space.100" alignBlock="center" shouldWrap>
+          <Lozenge appearance={v.overridden ? 'inprogress' : gate.appearance} isBold maxWidth={200}>
             {v.overridden ? 'Overridden' : gate.label}
           </Lozenge>
           <Text>
-            {v.satisfied}/{v.total} criteria proven · contract rev {data.revision}
+            {v.satisfied}/{v.total} proven · rev {data.revision}
           </Text>
         </Inline>
         <Button appearance="subtle" spacing="compact" isDisabled={busy} onClick={load}>
@@ -198,6 +201,16 @@ function App() {
         </Button>
       </Inline>
       <ProgressBar value={v.total ? v.satisfied / v.total : 0} appearance={v.status === 'GREEN' ? 'success' : 'default'} />
+      {!v.passes && ((v.blocking || []).length > 0 || (v.needsReview || []).length > 0) && (
+        <Text size="small">
+          {[
+            (v.blocking || []).length ? `Still open: ${v.blocking.join(', ')}` : '',
+            (v.needsReview || []).length ? `Waiting for your review: ${v.needsReview.join(', ')}` : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
+      )}
       {error && (
         <SectionMessage appearance="warning">
           <Text>{error}</Text>
@@ -249,7 +262,7 @@ function App() {
           <Heading size="xsmall">Activity</Heading>
           {data.audit.map((a) => (
             <Text key={a.id} size="small">
-              {ago(a.at)} · {a.event} · {a.via}
+              {ago(a.at)} · {a.event} · {viaLabel(a.via)}
               {a.detail ? ` · ${a.detail}` : ''}
             </Text>
           ))}

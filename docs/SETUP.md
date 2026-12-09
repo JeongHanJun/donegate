@@ -23,8 +23,17 @@ Optional: **Jira settings → Apps → DoneGate team rules** to edit the team-wi
 
 ## B. Ask Rovo (no extra setup)
 
-1. On the issue, open **Ask Rovo** → agent picker → search **DoneGate Reviewer**.
-2. Try: "What is still unproven on this issue?", "Summarise the evidence for this issue", "Which open issues need a reviewer?"
+1. On the issue, open **Ask Rovo** (bottom right) → click **Rovo ▾** at the top of the chat → search **DoneGate** → **DoneGate Reviewer**.
+2. Prompts we ran on our demo site on 2026-12-09, with what came back:
+
+   | Prompt | What the agent did |
+   |---|---|
+   | "What is still unproven on this issue?" (starter) | `PAY-5: BLOCKED (0/4 criteria satisfied)` and each open criterion with its id and reason |
+   | "Is this issue done?" | Same verdict in one line, then the open criteria |
+   | "Which open issues need a reviewer?" (starter) | A count line (waiting for review / blocked / no contract yet), then each issue with the ids still open and the ids waiting for review |
+   | "Summarise the evidence for PAY-4. Who rejected what, and at which commit was it fixed?" | Per-criterion proof, the C1 rejection with the reviewer's reason, and the fixing commit |
+
+   On a fresh site, run part A first so at least one issue has a contract. Use your own issue key in the last prompt.
 
 The agent only answers from DoneGate data (contract, evidence, audit trail). Verify, reject and override are deliberately not available to it.
 
@@ -38,12 +47,13 @@ The agent only answers from DoneGate data (contract, evidence, audit trail). Ver
    ```
 
    Run `/mcp`, choose donegate, sign in. The consent page asks you to pick the site and approve: click **Accept**.
-   Any MCP client with OAuth 2.1 support works the same way (Cursor, VS Code, MCP Inspector).
+   Any MCP client with OAuth 2.1 support should work the same way. We tested Claude Code and the official MCP TypeScript SDK client. Config for Cursor and VS Code is in the [README](../README.md#agent-skill-and-mcp-clients).
+   Without a coding agent: `npx @modelcontextprotocol/inspector` → Transport **Streamable HTTP** → URL above → Connect → call `get_work_contract` with your issue key.
 3. **Add the skill (optional, recommended):** copy `skills/donegate/SKILL.md` to `.claude/skills/donegate/SKILL.md` in your repo.
 4. Try it:
    - "Mark KEY-1 as done." → the agent calls `request_gate`, gets BLOCKED, and says so instead of claiming done.
    - "Implement KEY-1 and get it through the DoneGate gate." → the agent reads the contract, works, runs tests, submits evidence per criterion, calls `request_gate`.
-   - Watch the panel update while it works (it refreshes every few seconds).
+   - Watch the panel update while it works (it refreshes every few seconds). Rows sent by the agent say "via MCP agent".
 5. In the panel, **Reject** one criterion with a reason. Ask the agent to get the issue through the gate again: it reads your reason from `get_work_contract` and fixes that specific gap.
 6. Move the issue to Done: now Jira allows it.
 

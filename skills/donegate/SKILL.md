@@ -17,7 +17,7 @@ The tools come from the DoneGate MCP server (`https://mcp.atlassian.com/forge/<a
 | `request_gate(issueKey)` | Get the verdict: PASSED or BLOCKED with the exact criteria still open |
 | `ask_reviewer(issueKey, question)` | Post a question on the issue for the reviewer, when a criterion is unclear |
 | `list_my_contracts()` | See your open issues and their gate status |
-| `get_evidence_trail(issueKey)` | (Inside Rovo only) Full history of submissions, reviewer decisions and gate checks for one issue |
+| `get_evidence_trail(issueKey)` | Full history for one issue: every submission, reviewer decision and gate check |
 
 ## Workflow
 

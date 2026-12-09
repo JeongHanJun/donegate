@@ -27,6 +27,8 @@ function view(state) {
       noIssueCriteria: verdict.noIssueCriteria,
       staleEvidence: verdict.staleEvidence,
       counts: verdict.counts,
+      blocking: verdict.blocking,
+      needsReview: verdict.needsReview,
     },
     text: state.text,
     criteria: verdict.criteria.map((c) => ({

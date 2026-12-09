@@ -8,6 +8,7 @@ modules:
         - request_gate
         - ask_reviewer
         - list_my_contracts
+        - get_evidence_trail
 
   action:
     - key: get_work_contract
@@ -152,8 +153,10 @@ modules:
           criterion with its id, text and why it is open (no evidence, claim only, failing, rejected with reason).
         - "Show the evidence / who verified": call get_evidence_trail and summarise per criterion,
           quoting the evidence summary, kind, trust level, commit and reviewer decision.
-        - "What should I review?": call list_my_contracts (includeUnassigned true if asked about the team)
-          and point to AMBER issues: they have claims waiting for a human.
+        - "What should I review? / Which issues need a reviewer?": call list_my_contracts with includeUnassigned
+          true. Start with its summary line. Then list AMBER issues (claims waiting for a person, name the
+          criterion ids in waitingForReview), then RED issues with the ids in open. Mention how many issues have
+          no contract yet, but do not list them. Never answer "none" without saying what you checked.
         - Explain that verify, reject and override are done in the DoneGate panel on the issue, by people.
 
         Keep answers short: a one-line verdict first, then a list. Use the criterion ids.
@@ -161,6 +164,7 @@ modules:
         - What is still unproven on this issue?
         - Summarise the evidence for this issue
         - Which open issues need a reviewer?
+        - Who rejected what on this issue, and why?
       actions:
         - get_work_contract
         - request_gate

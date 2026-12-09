@@ -28,7 +28,7 @@ export async function setTeamRules(rules) {
 export async function syncContract(issueKey, actor, via) {
   const issue = await jira.getIssue(issueKey);
   // Agents call as the app, so check that the human behind the agent can see this issue.
-  if (via === 'agent') await jira.requirePermission(actor, issue, 'BROWSE_PROJECTS', 'view this issue', via === 'panel');
+  if (via === 'mcp' || via === 'rovo' || via === 'agent') await jira.requirePermission(actor, issue, 'BROWSE_PROJECTS', 'view this issue', via === 'panel');
   const built = buildContract(issue.description, await getTeamRules());
   let stored = await db.getContract(issue.key);
   if (!stored) {
@@ -140,7 +140,7 @@ export async function listMine(actor, includeAll = false) {
   const jql = includeAll
     ? 'statusCategory != Done ORDER BY updated DESC'
     : `assignee = "${actor}" AND statusCategory != Done ORDER BY updated DESC`;
-  const issues = await jira.searchIssues(jql, 20);
+  const issues = await jira.searchIssues(jql, includeAll ? 50 : 20);
   const stored = await db.listContractsByKeys(issues.map((i) => i.key));
   const byKey = new Map(stored.map((c) => [c.issueKey, c]));
   const out = [];
@@ -151,7 +151,18 @@ export async function listMine(actor, includeAll = false) {
       continue;
     }
     const v = evaluate(c, await db.listEvidence(i.key));
-    out.push({ issueKey: i.key, summary: i.summary, status: i.status, gate: v.status, satisfied: `${v.satisfied}/${v.total}` });
+    out.push({
+      issueKey: i.key,
+      summary: i.summary,
+      status: i.status,
+      gate: v.status,
+      satisfied: `${v.satisfied}/${v.total}`,
+      waitingForReview: v.needsReview.length ? v.needsReview : undefined,
+      open: v.blocking.length ? v.blocking : undefined,
+    });
   }
-  return out;
+  // Issues that need a person first, then blocked ones, then the rest.
+  const rank = { AMBER: 0, RED: 1, GREEN: 2, NOT_STARTED: 3 };
+  out.sort((a, b) => rank[a.gate] - rank[b.gate]);
+  return out.slice(0, 20);
 }

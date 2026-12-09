@@ -6,6 +6,12 @@ function actorOf(payload, context) {
   return context?.principal?.accountId || payload?.context?.accountId || null;
 }
 
+// Rovo passes the agent id in payload.context; calls from external MCP clients do not.
+// The value is stored with evidence and audit rows, so the panel can say "via MCP" or "via Rovo".
+function viaOf(payload) {
+  return payload?.context?.agentId ? 'rovo' : 'mcp';
+}
+
 function issueKeyOf(payload) {
   return payload.issueKey || payload.context?.jira?.issueKey || payload.context?.issueKey || null;
 }
@@ -76,7 +82,7 @@ export async function getWorkContract(payload, context) {
     requireActor(actor);
     const key = issueKeyOf(payload);
     requireKey(key);
-    const state = await svc.getState(key, actor, 'agent');
+    const state = await svc.getState(key, actor, viaOf(payload));
     return { ok: true, ...contractView(state), next: nextStep(state) };
   });
 }
@@ -92,7 +98,7 @@ export async function submitEvidence(payload, context) {
       payload.criterionId,
       { kind: payload.kind, summary: payload.summary, output: payload.output, exitCode: payload.exitCode, commitSha: payload.commitSha },
       actor,
-      'agent'
+      viaOf(payload)
     );
     const note = r.failing
       ? 'This output shows a failure, so the criterion is blocking. Fix it and submit new evidence.'
@@ -117,7 +123,7 @@ export async function requestGate(payload, context) {
     requireActor(actor);
     const key = issueKeyOf(payload);
     requireKey(key);
-    const state = await svc.getState(key, actor, 'agent');
+    const state = await svc.getState(key, actor, viaOf(payload));
     return {
       ok: true,
       issueKey: state.issue.key,
@@ -137,7 +143,7 @@ export async function askReviewer(payload, context) {
     requireActor(actor);
     const key = issueKeyOf(payload);
     requireKey(key);
-    const r = await svc.askReviewer(key, payload.question, actor, 'agent');
+    const r = await svc.askReviewer(key, payload.question, actor, viaOf(payload));
     return { ok: true, ...r, next: 'Wait for the reviewer to answer in the issue comments or to update the acceptance criteria.' };
   });
 }
@@ -147,18 +153,26 @@ export async function listMyContracts(payload, context) {
     const actor = actorOf(payload, context);
     requireActor(actor);
     const items = await svc.listMine(actor, payload.includeUnassigned === true || payload.includeUnassigned === 'true');
-    return { ok: true, count: items.length, issues: items };
+    const waiting = items.filter((i) => i.gate === 'AMBER').length;
+    const blocked = items.filter((i) => i.gate === 'RED').length;
+    return {
+      ok: true,
+      count: items.length,
+      summary: `Of ${items.length} open issues checked: ${waiting} waiting for a reviewer (AMBER), ${blocked} blocked (RED), ${items.filter((i) => i.gate === 'NOT_STARTED').length} without a DoneGate contract yet`,
+      issues: items,
+    };
   });
 }
 
-// Rovo-only: evidence trail for one issue, for reviewers asking "what's still unproven?".
+// Evidence trail for one issue: every submission, review decision and gate check.
+// Used by the Rovo agent and exposed over MCP so an agent can read why a reviewer rejected something.
 export async function getEvidenceTrail(payload, context) {
   return guarded(async () => {
     const actor = actorOf(payload, context);
     requireActor(actor);
     const key = issueKeyOf(payload);
     requireKey(key);
-    const state = await svc.getState(key, actor, 'agent', { withAudit: true });
+    const state = await svc.getState(key, actor, viaOf(payload), { withAudit: true });
     return {
       ok: true,
       ...contractView(state),
